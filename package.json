@@ -1,6 +1,6 @@
 {
   "name": "kamakiri",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "格闘カマキリ 本物のカマキリを3Dで再現した格闘ゲーム（Web / Android）",
   "scripts": {

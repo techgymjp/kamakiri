@@ -1128,11 +1128,16 @@ fsBtn.addEventListener('click', async () => {
 if (NATIVE) fsBtn.style.display = 'none'; // アプリは最初から全画面
 
 // ---------- 全画面広告（アプリのみ） ----------
-// プレイ開始・タイトルへ戻る・ポーズからの再開・結果画面からの「次へ／もう一度」のたびに出す
-let adBusy = false;
-async function withInterstitial(next) {
+// AdMob のポリシー（コンテンツより広告が多くならないこと）に合わせて、出す場面と回数を絞る。
+// ・試合が終わった後、結果画面から先へ進むときだけ（プレイ前・ポーズの再開・メニューの移動では出さない）
+// ・2 試合に 1 回まで、かつ前回から 2 分以上空いたときだけ
+const AD_EVERY_MATCHES = 2, AD_MIN_INTERVAL = 120 * 1000;
+let adBusy = false, matchesSinceAd = 0, lastAdAt = Date.now();
+async function afterMatchInterstitial(next) {
   if (adBusy) return;
-  if (Ads.available) {
+  const due = matchesSinceAd >= AD_EVERY_MATCHES && Date.now() - lastAdAt >= AD_MIN_INTERVAL;
+  if (Ads.available && due) {
+    matchesSinceAd = 0; lastAdAt = Date.now();
     adBusy = true;
     for (const el of document.querySelectorAll('.overlay')) el.classList.add('ad-wait');
     await Ads.showInterstitial(3000);
@@ -1141,10 +1146,10 @@ async function withInterstitial(next) {
   }
   next();
 }
-function resumeFromPause() { pauseEl.classList.add('hidden'); withInterstitial(() => setPaused(false)); }
+function resumeFromPause() { setPaused(false); }
 document.getElementById('resumeBtn').addEventListener('click', () => { sfx.select(); resumeFromPause(); });
-document.getElementById('retryBtn').addEventListener('click', () => { sfx.select(); withInterstitial(() => { setPaused(false); startStage(game.stage); }); });
-document.getElementById('pauseTitleBtn').addEventListener('click', () => { sfx.select(); withInterstitial(() => { setPaused(false); toTitle(); }); });
+document.getElementById('retryBtn').addEventListener('click', () => { sfx.select(); setPaused(false); startStage(game.stage); });
+document.getElementById('pauseTitleBtn').addEventListener('click', () => { sfx.select(); setPaused(false); toTitle(); });
 
 // ============================================================
 //  技データ（フレーム@60fps、距離はワールド単位）
@@ -1401,13 +1406,13 @@ function showResult(title, sub, btnLabel, action) {
 // 1 ゲーム（タイトルから始めて、全制覇かタイトルに戻るまで）の開始
 function newRun(n) { game.redoUsed = 0; startStage(n); }
 const howtoEl = document.getElementById('howtoScreen');
-document.getElementById('startBtn').addEventListener('click', () => { audio(); sfx.select(); withInterstitial(() => newRun(0)); });
-document.getElementById('continueBtn').addEventListener('click', () => { audio(); sfx.select(); withInterstitial(() => newRun(loadProgress())); });
+document.getElementById('startBtn').addEventListener('click', () => { audio(); sfx.select(); newRun(0); });
+document.getElementById('continueBtn').addEventListener('click', () => { audio(); sfx.select(); newRun(loadProgress()); });
 document.getElementById('howtoBtn').addEventListener('click', () => { audio(); sfx.select(); titleEl.classList.add('hidden'); howtoEl.classList.remove('hidden'); });
-document.getElementById('howtoPlayBtn').addEventListener('click', () => { audio(); sfx.select(); withInterstitial(() => { howtoEl.classList.add('hidden'); newRun(0); }); });
-document.getElementById('howtoBackBtn').addEventListener('click', () => { sfx.select(); withInterstitial(toTitle); });
-againBtn.addEventListener('click', () => { audio(); sfx.select(); if (againAction) withInterstitial(againAction); });
-document.getElementById('titleBtn').addEventListener('click', () => { sfx.select(); withInterstitial(toTitle); });
+document.getElementById('howtoPlayBtn').addEventListener('click', () => { audio(); sfx.select(); howtoEl.classList.add('hidden'); newRun(0); });
+document.getElementById('howtoBackBtn').addEventListener('click', () => { sfx.select(); toTitle(); });
+againBtn.addEventListener('click', () => { audio(); sfx.select(); if (againAction) afterMatchInterstitial(againAction); });
+document.getElementById('titleBtn').addEventListener('click', () => { sfx.select(); afterMatchInterstitial(toTitle); });
 
 // ベスト記録（何ステージまでクリアしたか）
 const BEST_KEY = 'kamakiri.best';
@@ -1420,6 +1425,7 @@ function updateBest() {
 
 function finishMatch(mw) {
   game.mode = 'result'; game.msg = ''; game.sub = '';
+  matchesSinceAd++;
   const n = game.stage;
   if (mw === 0) saveBest(n + 1);
   if (mw === 0) {
@@ -1877,16 +1883,17 @@ redoWatch.addEventListener('click', async () => {
 // ============================================================
 //  アプリ（Android）向けの処理
 // ============================================================
-// バナー広告：トップ・あそびかた・ポーズ・結果画面だけ（プレイ中は操作ボタンと重なるので出さない）
+// バナー広告：トップ画面と結果画面だけ（ポーズ・あそびかたなど中身の少ない画面やプレイ中は出さない）
 function updateBanner() {
-  Ads.setBanner(!adBusy && (game.mode === 'title' || game.mode === 'result' || game.paused));
+  const onTitle = game.mode === 'title' && howtoEl.classList.contains('hidden');
+  Ads.setBanner(!adBusy && (onTitle || game.mode === 'result'));
 }
 // Android の戻るボタン：プレイ中はポーズ（ポーズ中なら再開）、トップと結果画面ではアプリを閉じる
 if (plugin('App')) {
   plugin('App').addListener('backButton', () => {
     if (adBusy) return;
     if (game.redoHold) { closeRedo(); return; }
-    if (!howtoEl.classList.contains('hidden')) { withInterstitial(toTitle); return; }
+    if (!howtoEl.classList.contains('hidden')) { toTitle(); return; }
     if (game.mode === 'title' || game.mode === 'result') { plugin('App').exitApp(); return; }
     if (game.paused) resumeFromPause(); else setPaused(true);
   });
