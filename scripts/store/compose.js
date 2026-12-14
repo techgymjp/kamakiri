@@ -3,6 +3,8 @@
 //   撮影した画面: ja_1_special.png … en_6_title.png と mantis_raw.png（ゲームを Playwright で撮影したもの）
 //   キャプション: captions.json（1 枚 1 文）、フィーチャーグラフィックのタイトル: titles.json（Google Play に登録済みのタイトル）
 //   出力を docs/store/play/<言語>/ に置き、techgymjp/play-publisher の「Upload store listing」で登録する
+//   FEATURE_ONLY=1 を付けるとフィーチャーグラフィックだけ作る（撮影した画面は不要。mantis_raw.png は scripts/store/src にある）
+//   フォント: npm install @fontsource/noto-sans @fontsource/noto-sans-jp @fontsource/noto-sans-kr @fontsource/noto-sans-tc @fontsource/noto-sans-thai @fontsource/noto-sans-arabic
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const [shots, fontsDir, outDir, only] = process.argv.slice(2);
@@ -58,16 +60,19 @@ async function fit(p, maxW, maxH) {
   const tmp = path.join(here, 'html'); fs.mkdirSync(tmp, { recursive: true });
   for (const l of Object.keys(CAP)) {
     if (only && !only.split(',').includes(l)) continue;
-    const dir = path.join(outDir, l, 'screenshots'); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(outDir, l, 'screenshots');
     const src = l === 'ja-JP' ? 'ja' : 'en'; // ゲームは日本語と英語だけなので、ja-JP 以外は英語版の画面を使う
     await p.setViewportSize({ width: 1920, height: 1080 });
-    for (let i = 0; i < SCENES.length; i++) {
+    if (process.env.FEATURE_ONLY !== '1') fs.mkdirSync(dir, { recursive: true });
+    for (let i = 0; process.env.FEATURE_ONLY !== '1' && i < SCENES.length; i++) {
       const f = path.join(tmp, `${l}-${i}.html`);
       fs.writeFileSync(f, shotHtml(l, 'file://' + path.join(shots, `${src}_${SCENES[i]}.png`), CAP[l][i]));
       await p.goto('file://' + f); await fit(p, 1800, 170);
       await p.screenshot({ path: path.join(dir, `${SCENES[i].replace('_', '-')}.jpg`), type: 'jpeg', quality: 90 });
     }
     await p.setViewportSize({ width: 1024, height: 500 });
+    if (!TITLE[l] || TITLE[l].startsWith('TODO')) { console.log('skip feature graphic (title unknown)', l); continue; }
+    fs.mkdirSync(path.join(outDir, l), { recursive: true });
     const ff = path.join(tmp, `${l}-feat.html`);
     // アラビア語の中の英字（例: Mantis Fighter 3D:）は一まとまりの左から右の文字列として並べる
     const title = l === 'ar' ? TITLE[l].replace(/([A-Za-z0-9][A-Za-z0-9 .:\-]*[A-Za-z0-9:])/g, '<bdi dir="ltr">$1</bdi>') : TITLE[l];
