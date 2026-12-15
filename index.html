@@ -25,7 +25,7 @@
 
     <!-- タイトル（トップ） -->
     <div id="title" class="overlay">
-      <button id="langBtn" class="lang">English</button>
+      <select id="langSel" class="lang" aria-label="Language"></select>
       <h1 data-i18n-html="logo">格闘<span>カマキリ</span></h1>
       <p class="sub" data-i18n="subtitle">KAKUTO KAMAKIRI — 3D</p>
       <p class="lead" data-i18n="lead">6匹のカマキリが順番に登場。勝つほど相手が強くなる！</p>
@@ -121,6 +121,7 @@
   <script src="ads-config.js"></script>
   <script src="build-info.js"></script>
   <script src="ads.js"></script>
+  <script src="i18n.js"></script>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
   <script type="module" src="game.js"></script>
 </body>

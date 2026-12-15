@@ -1,6 +1,6 @@
 // 15 言語のストア画像を作る：スクリーンショット（1920×1080・キャプション入り）とフィーチャーグラフィック（1024×500）
 // 使い方: node scripts/store/compose.js <撮影した画面のフォルダ> <@fontsource の Noto フォントを入れたフォルダ> <出力先> [言語,言語…]
-//   撮影した画面: ja_1_special.png … en_6_title.png と mantis_raw.png（ゲームを Playwright で撮影したもの）
+//   撮影した画面: <ゲームの言語>_1_special.png … _6_title.png と mantis_raw.png（scripts/store/capture.js で撮影）
 //   キャプション: captions.json（1 枚 1 文）、フィーチャーグラフィックのタイトル: titles.json（Google Play に登録済みのタイトル）
 //   出力を docs/store/play/<言語>/ に置き、techgymjp/play-publisher の「Upload store listing」で登録する
 //   FEATURE_ONLY=1 を付けるとフィーチャーグラフィックだけ作る（撮影した画面は不要。mantis_raw.png は scripts/store/src にある）
@@ -12,6 +12,9 @@ const here = __dirname;
 const CAP = JSON.parse(fs.readFileSync(path.join(here, 'captions.json'), 'utf8'));
 const TITLE = JSON.parse(fs.readFileSync(path.join(here, 'titles.json'), 'utf8'));
 const SCENES = ['1_special', '2_fight', '3_win', '4_boss', '5_orchid', '6_title'];
+// Google Play の言語コード → ゲームの言語コード（撮影した画面のファイル名の頭）
+const GAME_LANG = { 'ja-JP': 'ja', 'en-US': 'en', 'es-419': 'es', 'pt-BR': 'pt', 'de-DE': 'de', 'fr-FR': 'fr', 'it-IT': 'it',
+  'ko-KR': 'ko', 'zh-TW': 'zh-TW', id: 'id', 'ru-RU': 'ru', vi: 'vi', 'tr-TR': 'tr', th: 'th', ar: 'ar' };
 const FAMILY = {
   'ja-JP': '"Noto Sans JP"', 'ko-KR': '"Noto Sans KR"', 'zh-TW': '"Noto Sans TC"',
   th: '"Noto Sans Thai","Noto Sans"', ar: '"Noto Sans Arabic","Noto Sans"',
@@ -61,7 +64,7 @@ async function fit(p, maxW, maxH) {
   for (const l of Object.keys(CAP)) {
     if (only && !only.split(',').includes(l)) continue;
     const dir = path.join(outDir, l, 'screenshots');
-    const src = l === 'ja-JP' ? 'ja' : 'en'; // ゲームは日本語と英語だけなので、ja-JP 以外は英語版の画面を使う
+    const src = GAME_LANG[l]; // その言語のゲーム画面（ゲームは 15 言語に対応）
     await p.setViewportSize({ width: 1920, height: 1080 });
     if (process.env.FEATURE_ONLY !== '1') fs.mkdirSync(dir, { recursive: true });
     for (let i = 0; process.env.FEATURE_ONLY !== '1' && i < SCENES.length; i++) {

@@ -12,7 +12,7 @@ const root = path.join(__dirname, '..');
 const out = path.join(root, 'www');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);
-for (const item of ['index.html', 'style.css', 'game.js', 'ads.js', 'ads-config.js', 'build-info.js', 'lib']) {
+for (const item of ['index.html', 'style.css', 'game.js', 'ads.js', 'i18n.js', 'ads-config.js', 'build-info.js', 'lib']) {
   const src = path.join(root, item);
   if (!fs.existsSync(src)) throw new Error(`${item} がありません`);
   fs.cpSync(src, path.join(out, item), { recursive: true });

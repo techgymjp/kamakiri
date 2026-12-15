@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- この言語の端末で表示するアプリ名 -->
+    <string name="app_name">Mantis Fight</string>
+    <string name="title_activity_main">Mantis Fight</string>
+</resources>

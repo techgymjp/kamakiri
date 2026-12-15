@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- この言語の端末で表示するアプリ名 -->
+    <string name="app_name">사마귀 파이터</string>
+    <string name="title_activity_main">사마귀 파이터</string>
+</resources>

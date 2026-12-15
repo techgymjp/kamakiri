@@ -1,6 +1,6 @@
 # 格闘カマキリ（KAKUTO KAMAKIRI 3D）
 
-日本語 / English 対応（タイトル画面右上で切り替え。初回はブラウザの言語設定に合わせて自動選択）
+15 言語対応：日本語 / English / Español / Português / Deutsch / Français / Italiano / 한국어 / 繁體中文 / Bahasa Indonesia / Русский / Tiếng Việt / Türkçe / ไทย / العربية（タイトル画面右上のメニューで切り替え。初回は端末の言語設定に合わせて自動選択。アラビア語は右から左の表示）
 
 本物のカマキリを3Dで再現した、ブラウザで遊べる格闘ゲームです。
 
@@ -61,6 +61,7 @@ python3 -m http.server 8000
 - `index.html` … 画面・メニュー
 - `style.css` … スタイル
 - `game.js` … 3Dモデル、戦闘ロジック、CPU AI、BGM、エフェクト、HUD、アプリ向けの処理
+- `i18n.js` … 日本語・英語以外の 13 言語の文言（日本語と英語は `game.js` の `I18N`）
 - `ads.js` … Google AdMob 広告（Android アプリのときだけ動く。Web 版では何もしない）
 - `ads-config.js` / `build-info.js` … ビルド時に生成される設定（リポジトリにあるのは Web 版の既定値）
 - `lib/three.module.js` … Three.js r160（MIT License、`lib/three.LICENSE`）

@@ -18,7 +18,7 @@ const touchEl = document.getElementById('touch');
 // ============================================================
 const I18N = {
   ja: {
-    gameTitle: '格闘カマキリ', logo: '格闘<span>カマキリ</span>', subtitle: 'KAKUTO KAMAKIRI — 3D', langBtn: 'English',
+    gameTitle: '格闘カマキリ', logo: '格闘<span>カマキリ</span>', subtitle: 'KAKUTO KAMAKIRI — 3D',
     loading: 'サウンドを準備中… {p}%', start: 'プレイ', cont: 'つづきから（STAGE {n}：{name}）', howto: 'あそびかた',
     rules: '各ステージ2本先取。6匹のカマキリを勝ち抜くとクリア！',
     best: 'ベスト：STAGE {n} までクリア', bestAll: 'ベスト：全ステージ制覇！👑',
@@ -44,7 +44,7 @@ const I18N = {
     hashtag: '#格闘カマキリ', copied: 'シェア用の文章とリンクをコピーしました！',
   },
   en: {
-    gameTitle: 'Kakuto Kamakiri', logo: 'KAKUTO <span>KAMAKIRI</span>', subtitle: 'MANTIS FIGHTING — 3D', langBtn: '日本語',
+    gameTitle: 'Kakuto Kamakiri', logo: 'KAKUTO <span>KAMAKIRI</span>', subtitle: 'MANTIS FIGHTING — 3D',
     loading: 'Preparing sound... {p}%', start: 'PLAY', cont: 'CONTINUE (STAGE {n}: {name})', howto: 'HOW TO PLAY',
     rules: 'Win 2 rounds to clear each stage. Defeat all six mantises to win!',
     best: 'Best: cleared up to Stage {n}', bestAll: 'Best: ALL STAGES CLEARED! 👑',
@@ -70,11 +70,26 @@ const I18N = {
     hashtag: '#KakutoKamakiri', copied: 'Share text and link copied!',
   },
 };
+// 日本語・英語以外の 13 言語は i18n.js から読み込む
+I18N.ja.langName = '日本語'; I18N.en.langName = 'English';
+Object.assign(I18N, window.I18N_EXTRA || {});
+// 言語選択メニューに並べる順
+const LANGS = ['ja', 'en', 'es', 'pt', 'de', 'fr', 'it', 'ko', 'zh-TW', 'id', 'ru', 'vi', 'tr', 'th', 'ar'].filter(l => I18N[l]);
+// 端末の言語設定から、対応する言語を選ぶ（中国語はすべて繁体字、インドネシア語の古い表記 in も id とみなす）
+function detectLang() {
+  for (const raw of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'])) {
+    const l = String(raw).toLowerCase();
+    if (l.startsWith('zh')) return 'zh-TW';
+    const base = l.split('-')[0] === 'in' ? 'id' : l.split('-')[0];
+    if (I18N[base]) return base;
+  }
+  return 'en';
+}
 let lang = 'ja';
-try { lang = localStorage.getItem('kamakiri.lang') || ((navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en'); } catch (e) { /* 無視 */ }
+try { lang = localStorage.getItem('kamakiri.lang') || detectLang(); } catch (e) { lang = detectLang(); }
 if (!I18N[lang]) lang = 'en';
 function T(key, vars) {
-  let str = I18N[lang][key] ?? I18N.ja[key] ?? key;
+  let str = I18N[lang][key] ?? I18N.en[key] ?? I18N.ja[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) str = str.split(`{${k}}`).join(String(v));
   return str;
 }
@@ -82,8 +97,14 @@ function T(key, vars) {
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const plugin = name => (NATIVE && window.Capacitor.Plugins ? window.Capacitor.Plugins[name] : null);
 const Ads = window.Ads || { available: false, canReward: false, showing: false, privacyOptionsRequired: false, initDone: Promise.resolve(), showInterstitial: async () => {}, showRewarded: async () => 'unavailable', setBanner() {}, showPrivacyOptions: async () => {} };
-const nm = sp => (lang === 'en' ? sp.en : sp.name);
-const dsc = sp => (lang === 'en' ? sp.descEn : sp.desc);
+const nm = sp => (lang === 'ja' ? sp.name : lang === 'en' ? sp.en : I18N[lang]['sp_' + sp.key] || sp.en);
+const dsc = sp => (lang === 'ja' ? sp.desc : lang === 'en' ? sp.descEn : I18N[lang]['spd_' + sp.key] || sp.descEn);
+// HUD（canvas）の文字に使うフォント。言語ごとに、その文字をきれいに描けるものを先に置く
+const HUD_FONTS = {
+  ko: '"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic"', 'zh-TW': '"Noto Sans TC","PingFang TC","Microsoft JhengHei"',
+  th: '"Noto Sans Thai","Leelawadee UI","Thonburi"', ar: '"Noto Sans Arabic","Geeza Pro","Segoe UI"',
+};
+const hudFont = () => `${HUD_FONTS[lang] ? HUD_FONTS[lang] + ',' : ''}"Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans",sans-serif`;
 
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1167,20 +1188,20 @@ const MOVES = {
 const STAGE_HALF = 8.2;
 const WALK_F = 0.055, WALK_B = 0.04, JUMP_V = 0.21, GRAV = 0.0115;
 
-const PLAYER_SP = { name: 'オオカマキリ', en: 'Japanese Giant Mantis', body: 0x7cae3a, dark: 0x557f22, eye: 0xc9e88e, spike: 0x2f3b14, wingCss: 'rgb(140,190,80)', veinCss: 'rgba(60,100,30,.7)', hindCss: 'rgb(120,80,60)', scale: 1, atk: 1, def: 1, spd: 1 };
+const PLAYER_SP = { key: 'P', name: 'オオカマキリ', en: 'Japanese Giant Mantis', body: 0x7cae3a, dark: 0x557f22, eye: 0xc9e88e, spike: 0x2f3b14, wingCss: 'rgb(140,190,80)', veinCss: 'rgba(60,100,30,.7)', hindCss: 'rgb(120,80,60)', scale: 1, atk: 1, def: 1, spd: 1 };
 // 勝ち抜きで登場する相手（だんだん強くなる）
 const ROSTER = [
-  { name: 'コカマキリ', desc: '小柄だが すばしっこい 草むらの忍者', en: "Small Brown Mantis", descEn: 'Tiny but nimble, a ninja of the grass', level: 0.45, scale: 0.82, atk: 1.0, def: 1.0, spd: 1.05,
+  { key: '0', name: 'コカマキリ', desc: '小柄だが すばしっこい 草むらの忍者', en: "Small Brown Mantis", descEn: 'Tiny but nimble, a ninja of the grass', level: 0.45, scale: 0.82, atk: 1.0, def: 1.0, spd: 1.05,
     body: 0x8a7a5e, dark: 0x5e4f3a, eye: 0xc8b890, spike: 0x2a2418, wingCss: 'rgb(150,130,100)', veinCss: 'rgba(80,60,40,.7)', hindCss: 'rgb(100,80,60)' },
-  { name: 'ハラビロカマキリ', desc: '幅広の腹を持つ 木の上の狩人', en: "Broad-bellied Mantis", descEn: 'A treetop hunter with a wide belly', level: 0.52, scale: 0.92, atk: 1.0, def: 1.0, spd: 1.0, abdW: 1.4,
+  { key: '1', name: 'ハラビロカマキリ', desc: '幅広の腹を持つ 木の上の狩人', en: "Broad-bellied Mantis", descEn: 'A treetop hunter with a wide belly', level: 0.52, scale: 0.92, atk: 1.0, def: 1.0, spd: 1.0, abdW: 1.4,
     body: 0x6fbf45, dark: 0x4a8f2a, eye: 0xd7f0a0, spike: 0x2a3a14, wingCss: 'rgb(120,200,80)', veinCss: 'rgba(240,250,200,.8)', hindCss: 'rgb(110,150,80)' },
-  { name: 'チョウセンカマキリ', desc: '草原を支配する 鎌の使い手', en: "Narrow-winged Mantis", descEn: 'Scythe master who rules the meadow', level: 0.6, scale: 1.0, atk: 1.0, def: 1.0, spd: 1.0,
+  { key: '2', name: 'チョウセンカマキリ', desc: '草原を支配する 鎌の使い手', en: "Narrow-winged Mantis", descEn: 'Scythe master who rules the meadow', level: 0.6, scale: 1.0, atk: 1.0, def: 1.0, spd: 1.0,
     body: 0x9b7646, dark: 0x6c4f2c, eye: 0xdcc58e, spike: 0x2f2414, wingCss: 'rgb(170,130,80)', veinCss: 'rgba(90,60,30,.7)', hindCss: 'rgb(90,70,90)' },
-  { name: 'ハナカマキリ', desc: '花に化けて 獲物を待つ 美しき刺客', en: "Orchid Mantis", descEn: 'A beautiful assassin disguised as a flower', level: 0.68, scale: 0.92, atk: 1.1, def: 1.05, spd: 1.25,
+  { key: '3', name: 'ハナカマキリ', desc: '花に化けて 獲物を待つ 美しき刺客', en: "Orchid Mantis", descEn: 'A beautiful assassin disguised as a flower', level: 0.68, scale: 0.92, atk: 1.1, def: 1.05, spd: 1.25,
     body: 0xf2d6e4, dark: 0xe0a8c4, eye: 0xf8e8a8, spike: 0x9a5a78, wingCss: 'rgb(250,225,238)', veinCss: 'rgba(220,150,190,.8)', hindCss: 'rgb(250,210,230)' },
-  { name: 'カレハカマキリ', desc: '枯れ葉に擬態する 守りの達人', en: "Dead Leaf Mantis", descEn: 'A defensive master camouflaged as a dead leaf', level: 0.76, scale: 1.05, atk: 1.1, def: 1.05, spd: 0.95, shield: 0.32,
+  { key: '4', name: 'カレハカマキリ', desc: '枯れ葉に擬態する 守りの達人', en: "Dead Leaf Mantis", descEn: 'A defensive master camouflaged as a dead leaf', level: 0.76, scale: 1.05, atk: 1.1, def: 1.05, spd: 0.95, shield: 0.32,
     body: 0x8a5a30, dark: 0x5a3818, eye: 0xc89a60, spike: 0x2a180a, wingCss: 'rgb(150,100,55)', veinCss: 'rgba(70,40,15,.8)', hindCss: 'rgb(60,40,80)' },
-  { name: 'ニセハナマオウカマキリ', desc: '悪魔の花と呼ばれる 最強のカマキリ', en: "Devil's Flower Mantis", descEn: 'The mightiest mantis of all', level: 0.86, scale: 1.25, atk: 1.05, def: 1.05, spd: 1.08, crest: 0.32, shield: 0.18, boss: true,
+  { key: '5', name: 'ニセハナマオウカマキリ', desc: '悪魔の花と呼ばれる 最強のカマキリ', en: "Devil's Flower Mantis", descEn: 'The mightiest mantis of all', level: 0.86, scale: 1.25, atk: 1.05, def: 1.05, spd: 1.08, crest: 0.32, shield: 0.18, boss: true,
     body: 0x9cc068, dark: 0x5a3a6a, eye: 0xe8f0b0, spike: 0x301838, wingCss: 'rgb(170,200,120)', veinCss: 'rgba(80,40,90,.8)', hindCss: 'rgb(120,40,140)' },
 ];
 
@@ -1661,7 +1682,7 @@ function updateCamera(time) {
 const spBtn = document.querySelector('#touch .b-sp');
 // 文字が画面幅に収まるようフォントサイズを自動調整
 function fitFont(g, text, size, maxW, weight) {
-  const fam = '"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+  const fam = hudFont();
   g.font = `${weight} ${size}px ${fam}`;
   const w = g.measureText(text).width;
   if (w > maxW) g.font = `${weight} ${Math.floor(size * maxW / w)}px ${fam}`;
@@ -1687,7 +1708,7 @@ function drawHUD() {
     g.fillStyle = grd;
     if (i === 0) g.fillRect(left + bw - w2, top, w2, bh); else g.fillRect(left, top, w2, bh);
     // 名前
-    g.font = 'bold 16px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+    g.font = `bold 16px ${hudFont()}`;
     g.textAlign = i === 0 ? 'left' : 'right';
     g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#fff';
     const label = (i === 1 ? '' : '1P ') + nm(f.sp);
@@ -1710,12 +1731,12 @@ function drawHUD() {
     const en = ew * f.en / 100;
     if (i === 0) g.fillRect(ex, ey, en, eh); else g.fillRect(ex + ew - en, ey, en, eh);
     g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(ex + ew / 2 - 1, ey, 2, eh);
-    g.font = 'bold 12px sans-serif'; g.fillStyle = '#fff';
+    g.font = `bold 12px ${hudFont()}`; g.fillStyle = '#fff';
     g.textAlign = i === 0 ? 'left' : 'right';
     g.fillText(full ? T('spOk') : T('gauge'), i === 0 ? ex : ex + ew, ey - 6);
     // コンボ
     if (f.combo >= 2 && f.comboT > 0) {
-      g.font = 'bold 30px sans-serif'; g.textAlign = i === 0 ? 'left' : 'right';
+      g.font = `bold 30px ${hudFont()}`; g.textAlign = i === 0 ? 'left' : 'right';
       g.lineWidth = 5; g.strokeStyle = '#000'; g.fillStyle = '#ffd84d';
       const t = T('hit', { n: f.combo });
       const cx = i === 0 ? 40 : 920;
@@ -1784,20 +1805,28 @@ function drawHUD() {
 // ============================================================
 function applyLang() {
   document.documentElement.lang = lang;
-  document.title = lang === 'en' ? 'Kakuto Kamakiri — Mantis Fighting 3D' : '格闘カマキリ';
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; // アラビア語は右から左
+  document.title = T('gameTitle');
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); el.title = T(el.dataset.i18nAria); });
-  document.getElementById('langBtn').textContent = T('langBtn');
+  langSel.value = lang;
   const saved = loadProgress();
   document.getElementById('continueBtn').textContent = T('cont', { n: saved + 1, name: nm(ROSTER[saved]) });
   document.getElementById('privacyLink').href = T('privacyUrl');
   updateLoadUI();
   updateBest();
 }
-document.getElementById('langBtn').addEventListener('click', () => {
+// 言語の選択メニュー（それぞれの言語で書いた言語名を並べる）
+const langSel = document.getElementById('langSel');
+for (const l of LANGS) {
+  const o = document.createElement('option');
+  o.value = l; o.textContent = I18N[l].langName;
+  langSel.appendChild(o);
+}
+langSel.addEventListener('change', () => {
   audio(); sfx.select();
-  lang = lang === 'ja' ? 'en' : 'ja';
+  lang = langSel.value;
   try { localStorage.setItem('kamakiri.lang', lang); } catch (e) { /* 無視 */ }
   applyLang();
 });
@@ -1945,5 +1974,5 @@ requestAnimationFrame(frame);
 
 // web-only:start
 // テスト・検証用（アプリ用のビルドでは取り除く）
-window.__kamakiri = { game, fighters, startStage, MOVES, ROSTER, music, SONGS, simTime: () => simTime, step, AIController, camera, renderer, scene, soundLoad, songBufs, sfxBufs };
+window.__kamakiri = { game, fighters, startStage, MOVES, ROSTER, music, SONGS, simTime: () => simTime, step, AIController, camera, renderer, scene, soundLoad, songBufs, sfxBufs, T, nm, dsc, ROSTER_: ROSTER };
 // web-only:end
