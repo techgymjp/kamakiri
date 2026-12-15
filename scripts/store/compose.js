@@ -7,7 +7,7 @@
 //   フォント: npm install @fontsource/noto-sans @fontsource/noto-sans-jp @fontsource/noto-sans-kr @fontsource/noto-sans-tc @fontsource/noto-sans-thai @fontsource/noto-sans-arabic
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const [shots, fontsDir, outDir, only] = process.argv.slice(2);
+const [shots, fontsDir, outDir, only] = process.argv.slice(2).map((a, i) => (i < 3 ? path.resolve(a) : a));
 const here = __dirname;
 const CAP = JSON.parse(fs.readFileSync(path.join(here, 'captions.json'), 'utf8'));
 const TITLE = JSON.parse(fs.readFileSync(path.join(here, 'titles.json'), 'utf8'));
