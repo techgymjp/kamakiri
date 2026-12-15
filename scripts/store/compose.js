@@ -47,11 +47,14 @@ html[dir=rtl] .t{right:60px}
 // 文字がはみ出さないよう、幅に合わせて文字を小さくする
 async function fit(p, maxW, maxH) {
   await p.evaluate(async ([mw, mh]) => {
-    await document.fonts.ready;
     const el = document.getElementById('c');
+    // 文字幅を測る前に、この文に使うフォント（言語ごとに分かれた部分も）を読み込んでおく
+    const fam = getComputedStyle(el).fontFamily;
+    for (const w of [700, 900]) { try { await document.fonts.load(`${w} 72px ${fam}`, el.textContent); } catch (e) { /* 無視 */ } }
+    await document.fonts.ready;
     let s = parseFloat(getComputedStyle(el).fontSize);
     // 1 行のキャプションは見た目の幅、折り返すタイトルは「長い語のはみ出し」と高さで判定する
-    const over = () => getComputedStyle(el).display === 'block'
+    const over = () => el.tagName === 'H1'
       ? (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().height > mh)
       : (el.getBoundingClientRect().width > mw || el.getBoundingClientRect().height > mh);
     while (over() && s > 20) { s -= 2; el.style.fontSize = s + 'px'; }
