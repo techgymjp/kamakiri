@@ -1834,12 +1834,15 @@ langSel.addEventListener('change', () => {
 // ============================================================
 //  結果のシェア
 // ============================================================
-const SHARE_URL = 'https://techgym.jp/column/claude-code-game-kamakiri/';
+// シェアする URL は Web 版のゲーム（GitHub Pages）
+const SHARE_URL = 'https://techgymjp.github.io/kamakiri/';
+// 全言語の共有文に付けるハッシュタグ（ゲームごとのタグに加えて #techgym）
+const SHARE_TAGS = () => [...new Set([T('hashtag'), '#techgym'])].join(' ');
 const shareMsg = document.getElementById('shareMsg');
 document.getElementById('shareBtn').addEventListener('click', async () => {
   audio(); sfx.select();
   const url = SHARE_URL;
-  const text = `${game.shareText || T('gameTitle')} ${T('hashtag')}`;
+  const text = `${game.shareText || T('gameTitle')} ${SHARE_TAGS()}`;
   shareMsg.textContent = '';
   // アプリでは Android の共有メニューを出す
   const nativeShare = plugin('Share');
